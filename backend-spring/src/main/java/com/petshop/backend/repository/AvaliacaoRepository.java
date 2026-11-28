@@ -8,6 +8,5 @@ import java.util.Optional;
 
 @Repository
 public interface AvaliacaoRepository extends JpaRepository<Avaliacao, Integer> {
-    List<Avaliacao> findByRespondidaFalse();
-    Optional<Avaliacao> findByServicoId(Integer servicoId);
+    Optional<Avaliacao> findByAtendimentoId(Integer atendimentoId);
 }

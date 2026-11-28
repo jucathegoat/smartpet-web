@@ -79,7 +79,7 @@
                                 <td>${p.especie}</td>
                                 <td>${p.raca}</td>
                                 <td>${p.idade} anos</td>
-                                <td>${p.nDocumento} <br><small style="color:#777;">${p.porte}</small></td>
+                                <td>${p.NDocumento} <br><small style="color:#777;">${p.porte}</small></td>
                                 <td>
                                     <form action="/admin/pets/excluir" method="POST" style="display:inline;">
                                         <input type="hidden" name="id" value="${p.id}">

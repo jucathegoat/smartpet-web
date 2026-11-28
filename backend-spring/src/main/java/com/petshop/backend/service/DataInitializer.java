@@ -19,18 +19,15 @@ public class DataInitializer implements CommandLineRunner {
     private final ClienteRepository clienteRepository;
     private final PetRepository petRepository;
     private final ProdutoRepository produtoRepository;
-    private final AvaliacaoRepository avaliacaoRepository;
     private final NotificacaoRepository notificacaoRepository;
 
     public DataInitializer(ClienteRepository clienteRepository,
                            PetRepository petRepository,
                            ProdutoRepository produtoRepository,
-                           AvaliacaoRepository avaliacaoRepository,
                            NotificacaoRepository notificacaoRepository) {
         this.clienteRepository = clienteRepository;
         this.petRepository = petRepository;
         this.produtoRepository = produtoRepository;
-        this.avaliacaoRepository = avaliacaoRepository;
         this.notificacaoRepository = notificacaoRepository;
     }
 
@@ -54,11 +51,6 @@ public class DataInitializer implements CommandLineRunner {
             produtoRepository.save(new Produto("Shampoo Pet Neutro 500ml", "PetClean", "Higiene", 40, new BigDecimal("32.50")));
             produtoRepository.save(new Produto("Coleira Antipulgas Seresto", "Bayer", "Acessórios", 15, new BigDecimal("249.00")));
             produtoRepository.save(new Produto("Brinquedo Mordedor Osso", "Petz", "Brinquedos", 50, new BigDecimal("19.90")));
-        }
-
-        if (avaliacaoRepository.count() == 0) {
-            avaliacaoRepository.save(new Avaliacao(1, "Thor", "Banho e Tosa Completa", null, null, null, false));
-            avaliacaoRepository.save(new Avaliacao(2, "Garfield", "Consulta Geral", 3, LocalDateTime.now().minusDays(1), "Ótimo atendimento!", true));
         }
 
         if (notificacaoRepository.count() == 0) {

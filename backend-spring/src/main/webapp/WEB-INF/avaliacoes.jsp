@@ -38,8 +38,8 @@
             <thead>
                 <tr>
                     <th>#ID</th>
-                    <th>Pet</th>
-                    <th>Serviço / Descrição</th>
+                    <th>Pet / atendimento</th>
+                    <th>Serviço</th>
                     <th>Nota (1 a 3)</th>
                     <th>Comentário</th>
                     <th>Status</th>
@@ -50,7 +50,13 @@
                 <c:forEach var="a" items="${avaliacoes}">
                     <tr data-tem-comentario="${not empty a.comentario}">
                         <td><strong>#${a.idAval}</strong></td>
-                        <td>🐾 ${a.nomePet}</td>
+                        <td>
+                            <c:choose>
+                                <c:when test="${not empty a.nomePet}">🐾 ${a.nomePet}</c:when>
+                                <c:when test="${not empty a.atendimentoId}">Atendimento #${a.atendimentoId}</c:when>
+                                <c:otherwise>Atendimento sem vínculo</c:otherwise>
+                            </c:choose>
+                        </td>
                         <td>${a.descricao}</td>
                         <td>
                             <c:choose>
@@ -62,12 +68,7 @@
                         </td>
                         <td>${a.comentario}</td>
                         <td>
-                            <c:if test="${a.respondida}">
-                                <span class="badge badge-concluido">Respondida</span>
-                            </c:if>
-                            <c:if test="${not a.respondida}">
-                                <span class="badge badge-espera">Aguardando Cliente</span>
-                            </c:if>
+                            <span class="badge badge-concluido">Recebida</span>
                         </td>
                         <td>
                             <form action="/admin/avaliacoes/excluir" method="POST" style="display:inline;">

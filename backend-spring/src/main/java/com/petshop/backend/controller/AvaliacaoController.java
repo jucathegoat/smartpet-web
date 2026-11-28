@@ -8,7 +8,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Controller
@@ -17,16 +16,13 @@ public class AvaliacaoController {
 
     private final AvaliacaoRepository avaliacaoRepository;
     private final com.petshop.backend.service.FilaService filaService;
-    private final com.petshop.backend.repository.PetRepository petRepository;
     private final com.petshop.backend.repository.TutelaRepository tutelaRepository;
 
     public AvaliacaoController(AvaliacaoRepository avaliacaoRepository,
                                com.petshop.backend.service.FilaService filaService,
-                               com.petshop.backend.repository.PetRepository petRepository,
                                com.petshop.backend.repository.TutelaRepository tutelaRepository) {
         this.avaliacaoRepository = avaliacaoRepository;
         this.filaService = filaService;
-        this.petRepository = petRepository;
         this.tutelaRepository = tutelaRepository;
     }
 
@@ -39,7 +35,24 @@ public class AvaliacaoController {
         if (session.getAttribute("adminLogado") == null) {
             return "redirect:/login";
         }
-        model.addAttribute("avaliacoes", avaliacaoRepository.findAll());
+        List<com.petshop.backend.model.ItemFilaDTO> atendimentos = filaService.listarTodos();
+        List<Map<String, Object>> avaliacoes = new ArrayList<>();
+        for (Avaliacao avaliacao : avaliacaoRepository.findAll()) {
+            Map<String, Object> linha = new HashMap<>();
+            linha.put("idAval", avaliacao.getIdAval());
+            linha.put("atendimentoId", avaliacao.getAtendimentoId());
+            linha.put("nota", avaliacao.getNota());
+            linha.put("comentario", avaliacao.getComentario());
+            atendimentos.stream()
+                    .filter(item -> Objects.equals(item.getId(), avaliacao.getAtendimentoId()))
+                    .findFirst()
+                    .ifPresent(item -> {
+                        linha.put("nomePet", item.getNomePet());
+                        linha.put("descricao", item.getServico());
+                    });
+            avaliacoes.add(linha);
+        }
+        model.addAttribute("avaliacoes", avaliacoes);
         return "avaliacoes";
     }
 
@@ -59,21 +72,18 @@ public class AvaliacaoController {
     @GetMapping("/api/avaliacoes/pendentes")
     @ResponseBody
     public ResponseEntity<List<Map<String, Object>>> listarPendentesApi(
-            @RequestParam(value = "cpf", required = false) String cpf) {
+            @RequestParam(value = "cpf") String cpf) {
         List<Map<String, Object>> resp = new ArrayList<>();
-        Set<Integer> petsDoTutor = (cpf != null && !cpf.isBlank())
-                ? new HashSet<>(tutelaRepository.findCodigoPetByCpf(cpf))
-                : Collections.emptySet();
+        String cpfLimpo = cpf == null ? "" : cpf.replaceAll("[^0-9]", "");
+        if (cpfLimpo.isBlank()) return ResponseEntity.badRequest().body(resp);
+        Set<Integer> petsDoTutor = new HashSet<>(tutelaRepository.findCodigoPetByCpf(cpfLimpo));
 
         for (com.petshop.backend.model.ItemFilaDTO item : filaService.listarTodos()) {
             if ("Concluído".equalsIgnoreCase(item.getStatus()) || "Concluido".equalsIgnoreCase(item.getStatus())) {
-                if (cpf != null && !cpf.isBlank()) {
-                    // só exibe se o tutor for o dono do pet
-                    if (item.getIdPet() == null || !petsDoTutor.contains(item.getIdPet())) continue;
-                }
+                // Só exibe serviços dos pets vinculados ao tutor autenticado.
+                if (item.getIdPet() == null || !petsDoTutor.contains(item.getIdPet())) continue;
 
-                boolean jaRespondida = avaliacaoRepository.findByServicoId(item.getId())
-                        .map(Avaliacao::getRespondida).orElse(false);
+                boolean jaRespondida = avaliacaoRepository.findByAtendimentoId(item.getId()).isPresent();
                 if (!jaRespondida) {
                     Map<String, Object> map = new HashMap<>();
                     map.put("id", item.getId());
@@ -91,7 +101,8 @@ public class AvaliacaoController {
     @PostMapping("/api/avaliacoes")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> salvarAvaliacaoApi(@RequestBody Map<String, Object> body) {
-        Integer servicoId = body.get("servico_id") != null ? Integer.valueOf(body.get("servico_id").toString()) : 1;
+        Integer atendimentoId = body.get("servico_id") != null
+                ? Integer.valueOf(body.get("servico_id").toString()) : null;
         Integer nota;
         try {
             nota = body.get("nota") != null ? Integer.valueOf(body.get("nota").toString()) : null;
@@ -107,25 +118,32 @@ public class AvaliacaoController {
             return ResponseEntity.badRequest().body(erro);
         }
 
+        boolean avaliacaoDeCompra = "Compra na Loja".equalsIgnoreCase(
+                String.valueOf(body.getOrDefault("nome_pet", "")));
+        if (avaliacaoDeCompra) {
+            return ResponseEntity.status(409).body(Map.of(
+                    "sucesso", false,
+                    "mensagem", "O schema atual vincula avaliações a atendimentos, não a vendas."));
+        }
+
+        String cpf = body.get("cpf") == null ? "" : body.get("cpf").toString().replaceAll("[^0-9]", "");
+        boolean atendimentoDoTutor = atendimentoId != null && !cpf.isBlank() && filaService.listarTodos().stream()
+                .anyMatch(item -> Objects.equals(item.getId(), atendimentoId)
+                        && item.getIdPet() != null
+                        && tutelaRepository.findCodigoPetByCpf(cpf).contains(item.getIdPet()));
+        if (!atendimentoDoTutor) {
+            return ResponseEntity.status(404).body(Map.of(
+                    "sucesso", false,
+                    "mensagem", "Atendimento não encontrado para este tutor."));
+        }
+
         String comentario = (String) body.getOrDefault("comentario", "");
 
-        Optional<Avaliacao> opt = avaliacaoRepository.findByServicoId(servicoId);
+        Optional<Avaliacao> opt = avaliacaoRepository.findByAtendimentoId(atendimentoId);
         Avaliacao aval = opt.orElseGet(Avaliacao::new);
-        aval.setServicoId(servicoId);
+        aval.setAtendimentoId(atendimentoId);
         aval.setNota(nota);
         aval.setComentario(comentario);
-        aval.setAvalData(LocalDateTime.now());
-        aval.setRespondida(true);
-        if (body.get("nome_pet") != null) {
-            aval.setNomePet(body.get("nome_pet").toString());
-        } else if (aval.getNomePet() == null) {
-            aval.setNomePet("Pet");
-        }
-        if (body.get("descricao") != null) {
-            aval.setDescricao(body.get("descricao").toString());
-        } else if (aval.getDescricao() == null) {
-            aval.setDescricao("Atendimento");
-        }
 
         avaliacaoRepository.save(aval);
 
