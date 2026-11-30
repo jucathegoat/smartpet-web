@@ -153,7 +153,7 @@ public class CaixaTelaController {
              + "<header class='nav'><div class='logo'>🐾 Smart Pet Admin</div><nav>"
              + "<a href='/fila'>Fila</a><a href='/pets'>Pets</a><a href='/clientes'>Clientes</a>"
              + "<a href='/loja'>Loja</a><a href='/caixa' class='ativo'>Caixa</a>"
-             + "<a href='/avaliacoes'>Avaliações</a><a href='/notificacoes'>Notificações</a>"
+             + "<a href='/avaliacoes'>Avaliações</a><a aria-hidden='true' tabindex='-1' style='visibility:hidden;pointer-events:none'>Notificações</a>"
              + "<a href='/logout' style='color:#ffcdd2'>Sair</a></nav></header>"
              + "<main class='container'><h2>Fluxo de Caixa</h2>"
              + aviso

@@ -26,12 +26,11 @@ public class NotificacaoController {
     // ==========================================================
 
     @GetMapping("/notificacoes")
-    public String listarNotificacoesWeb(HttpSession session, Model model) {
+    public String listarNotificacoesWeb(HttpSession session) {
         if (session.getAttribute("adminLogado") == null) {
             return "redirect:/login";
         }
-        model.addAttribute("notificacoes", notificacaoRepository.findAll());
-        return "notificacoes";
+        return "redirect:/fila";
     }
 
     @PostMapping("/admin/notificacoes/enviar")

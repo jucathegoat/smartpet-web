@@ -29,7 +29,7 @@
             <a href="/vendas">Vendas</a>
             <a href="/caixa">Caixa</a>
             <a href="/avaliacoes">Avaliações</a>
-            <a href="/notificacoes">Notificações</a>
+            <a aria-hidden="true" tabindex="-1" style="visibility:hidden;pointer-events:none">Notificações</a>
             <a href="/logout" style="color: #ffcdd2;">Sair</a>
         </nav>
     </header>
